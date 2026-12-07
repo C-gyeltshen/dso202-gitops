@@ -1,0 +1,38 @@
+# =============================================================================
+# File        : environments/staging/values.yaml
+# Assignment  : DSO202 Assignment 4
+# Descriptor  : Unit III 3.2 - Helm values; Unit IV 4.3 - environments
+# Purpose     : Everything that differs in staging from the chart defaults.
+#               Read by argocd/applications/tasktracker-staging.yaml from the
+#               Git tag in its targetRevision, never from the tip of main.
+# =============================================================================
+global:
+  environment: staging
+
+# Contract C3: the Secret created from platform/staging/tasktracker-credentials.sealed.yaml.
+auth:
+  existingSecret: tasktracker-credentials
+
+# The browser reaches the backend through
+#   kubectl port-forward -n dso202-staging svc/tasktracker-backend 18081:8080
+config:
+  backendUrl: "http://localhost:18081"
+
+# Image tags (contract C1). Baseline release: 1.0 on every tier.
+database:
+  image:
+    tag: "1.0"
+
+backend:
+  replicaCount: 1
+  image:
+    tag: "1.0"
+
+frontend:
+  replicaCount: 1
+  image:
+    tag: "1.0"
+  service:
+    # Contract C10. Not mapped by kind; reached with
+    #   kubectl port-forward -n dso202-staging svc/tasktracker-frontend 8081:8080
+    nodePort: 30081
