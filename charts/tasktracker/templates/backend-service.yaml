@@ -1,0 +1,23 @@
+{{/*
+=============================================================================
+File        : charts/tasktracker/templates/backend-service.yaml
+Assignment  : DSO202 Assignment 4 (from Assignment 3)
+Descriptor  : Unit I 1.2 - Services
+Purpose     : Cluster-internal address of the backend (tasktracker-backend),
+              used by the smoke test and, via port-forward, by the browser.
+=============================================================================
+*/}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tasktracker.backendName" . }}
+  labels:
+    {{- include "tasktracker.labels" (dict "ctx" . "component" "backend") | nindent 4 }}
+spec:
+  type: {{ .Values.backend.service.type }}
+  selector:
+    {{- include "tasktracker.selectorLabels" (dict "ctx" . "component" "backend") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.backend.service.port }}
+      targetPort: http

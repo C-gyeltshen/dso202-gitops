@@ -1,0 +1,22 @@
+{{/*
+=============================================================================
+File        : charts/tasktracker/templates/db-service.yaml
+Assignment  : DSO202 Assignment 4 (from Assignment 3)
+Descriptor  : Unit II 2.1 - headless Service for a StatefulSet
+Purpose     : Stable per-Pod DNS (tasktracker-db-0.tasktracker-db-svc).
+=============================================================================
+*/}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tasktracker.dbServiceName" . }}
+  labels:
+    {{- include "tasktracker.labels" (dict "ctx" . "component" "database") | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "tasktracker.selectorLabels" (dict "ctx" . "component" "database") | nindent 4 }}
+  ports:
+    - name: postgres
+      port: {{ .Values.database.port }}
+      targetPort: postgres

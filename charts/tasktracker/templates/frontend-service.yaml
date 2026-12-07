@@ -1,0 +1,26 @@
+{{/*
+=============================================================================
+File        : charts/tasktracker/templates/frontend-service.yaml
+Assignment  : DSO202 Assignment 4 (from Assignment 3)
+Descriptor  : Unit I 1.2 - Services (NodePort)
+Purpose     : Exposes the frontend. Contract C10: type NodePort, and the port
+              number is a value (30080 dev, mapped by kind; 30081 staging).
+=============================================================================
+*/}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tasktracker.frontendName" . }}
+  labels:
+    {{- include "tasktracker.labels" (dict "ctx" . "component" "frontend") | nindent 4 }}
+spec:
+  type: {{ .Values.frontend.service.type }}
+  selector:
+    {{- include "tasktracker.selectorLabels" (dict "ctx" . "component" "frontend") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.frontend.service.port }}
+      targetPort: http
+      {{- if eq .Values.frontend.service.type "NodePort" }}
+      nodePort: {{ required "frontend.service.nodePort is required when the type is NodePort" .Values.frontend.service.nodePort }}
+      {{- end }}

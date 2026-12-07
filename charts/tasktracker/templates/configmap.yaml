@@ -1,0 +1,22 @@
+{{/*
+=============================================================================
+File        : charts/tasktracker/templates/configmap.yaml
+Assignment  : DSO202 Assignment 4 (from Assignment 3)
+Descriptor  : Unit I 1.2.5 - ConfigMaps
+Purpose     : Shared, non-sensitive configuration for all three tiers.
+=============================================================================
+*/}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tasktracker.configName" . }}
+  labels:
+    {{- include "tasktracker.commonLabels" . | nindent 4 }}
+data:
+  DB_HOST: {{ include "tasktracker.dbHost" . | quote }}
+  DB_PORT: {{ .Values.config.dbPort | quote }}
+  DB_NAME: {{ .Values.config.dbName | quote }}
+  APP_PORT: {{ .Values.config.appPort | quote }}
+  CORS_ORIGIN: {{ .Values.config.corsOrigin | quote }}
+  POSTGRES_DB: {{ .Values.config.dbName | quote }}
+  BACKEND_URL: {{ .Values.config.backendUrl | quote }}

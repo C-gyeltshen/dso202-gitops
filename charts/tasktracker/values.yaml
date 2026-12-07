@@ -1,0 +1,114 @@
+# =============================================================================
+# File        : charts/tasktracker/values.yaml
+# Assignment  : DSO202 Assignment 4 (chart from Assignment 3, adjusted in Task 1)
+# Descriptor  : Unit III 3.2 - Helm values
+# Purpose     : Defaults only. Everything that differs between environments
+#               (tags, replicas, NodePort, existingSecret, backend URL) lives in
+#               environments/<env>/values.yaml.
+# Precedence  : values.yaml  ->  environments/<env>/values.yaml (lowest first)
+# =============================================================================
+
+global:
+  # REQUIRED. Set by environments/<env>/values.yaml; the render fails with a
+  # clear message if it is missing.
+  environment: ""
+
+nameOverride: ""
+fullnameOverride: ""
+
+# --- Shared, non-sensitive configuration (-> ConfigMap) ----------------------
+config:
+  dbName: taskdb
+  dbPort: 5432
+  appPort: 8080
+  corsOrigin: "*"
+  # URL the browser uses to reach the backend; baked into the frontend's
+  # config.js at container start. Set per environment.
+  backendUrl: ""
+
+# --- Credentials (contract C3) -----------------------------------------------
+# The chart never renders a Secret. Pods read DB_USER, DB_PASSWORD,
+# POSTGRES_USER and POSTGRES_PASSWORD from an existing Secret, which the
+# platform layer creates from a SealedSecret (Task 4).
+auth:
+  existingSecret: ""   # REQUIRED; tasktracker-credentials in both environments
+
+# --- Database tier: StatefulSet + headless Service (sync wave 0) -------------
+database:
+  image:
+    repository: sarojsanyasi/dso202-db
+    tag: ""            # REQUIRED; set per environment (contract C1)
+    pullPolicy: IfNotPresent
+  port: 5432
+  persistence:
+    size: 1Gi
+    storageClassName: ""   # "" = cluster default (kind: standard)
+  # Extra environment variables, name: value (contract C2).
+  env: {}
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+# --- Backend tier: Deployment + ClusterIP Service (sync wave 1) --------------
+backend:
+  replicaCount: 1
+  image:
+    repository: sarojsanyasi/dso202-backend
+    tag: ""
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8080
+  # Extra environment variables, name: value (contract C2). Adding a variable
+  # to the backend is a values change only, never a template change.
+  env: {}
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+# --- Frontend tier: Deployment + NodePort Service (sync wave 2) --------------
+frontend:
+  replicaCount: 1
+  image:
+    repository: sarojsanyasi/dso202-frontend
+    tag: ""
+    pullPolicy: IfNotPresent
+  service:
+    type: NodePort     # contract C10
+    port: 8080
+    nodePort: null     # REQUIRED for NodePort; 30080 dev, 30081 staging
+  env: {}
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+# Rolling-update settings and failure deadline shared by both Deployments.
+rollingUpdate:
+  maxSurge: 1
+  maxUnavailable: 0
+# Contract C6: a stuck rollout is reported Degraded after 2 minutes instead of
+# the Kubernetes default of 10 minutes.
+progressDeadlineSeconds: 120
+
+# --- Ingress (contract C9): disabled; no ingress controller is installed ----
+ingress:
+  enabled: false
+  className: nginx
+  host: ""
+  annotations: {}
+
+# --- PostSync smoke test (Task 5, Listing 13) --------------------------------
+smokeTest:
+  image: busybox:1.37

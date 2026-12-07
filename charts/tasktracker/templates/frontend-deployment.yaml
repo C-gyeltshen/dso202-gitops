@@ -1,0 +1,63 @@
+{{/*
+=============================================================================
+File        : charts/tasktracker/templates/frontend-deployment.yaml
+Assignment  : DSO202 Assignment 4 (from Assignment 3, adjusted in Task 1)
+Descriptor  : Unit I 1.2.3 - Deployments; Unit IV 4.3.2 - sync waves
+Purpose     : NGINX static frontend. Sync wave 2 (C5), after the backend.
+=============================================================================
+*/}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tasktracker.frontendName" . }}
+  labels:
+    {{- include "tasktracker.labels" (dict "ctx" . "component" "frontend") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: {{ .Values.frontend.replicaCount }}
+  progressDeadlineSeconds: {{ .Values.progressDeadlineSeconds }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      {{- toYaml .Values.rollingUpdate | nindent 6 }}
+  selector:
+    matchLabels:
+      {{- include "tasktracker.selectorLabels" (dict "ctx" . "component" "frontend") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tasktracker.labels" (dict "ctx" . "component" "frontend") | nindent 8 }}
+      annotations:
+        # BACKEND_URL is baked into config.js at container start, so a config
+        # change needs a new Pod; the checksum forces that rollout.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "tasktracker.serviceAccountName" . }}
+      containers:
+        - name: frontend
+          image: {{ include "tasktracker.image" (dict "tier" "frontend" "image" .Values.frontend.image) | quote }}
+          imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: BACKEND_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "tasktracker.configName" . }}
+                  key: BACKEND_URL
+            {{- include "tasktracker.extraEnv" .Values.frontend.env | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.frontend.resources | nindent 12 }}

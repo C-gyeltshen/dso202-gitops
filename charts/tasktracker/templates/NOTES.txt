@@ -1,0 +1,4 @@
+Task Tracker ({{ .Values.global.environment }}) in namespace {{ .Release.Namespace }}.
+
+Frontend : NodePort {{ .Values.frontend.service.nodePort }} (Service {{ include "tasktracker.frontendName" . }})
+Backend  : kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "tasktracker.backendName" . }} <local-port>:{{ .Values.backend.service.port }}

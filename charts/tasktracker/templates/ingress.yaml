@@ -1,0 +1,47 @@
+{{/*
+=============================================================================
+File        : charts/tasktracker/templates/ingress.yaml
+Assignment  : DSO202 Assignment 4 (from Assignment 3)
+Descriptor  : Unit II 2.4 - Ingress
+Purpose     : Optional single entry point. Contract C9: disabled by default
+              (ingress.enabled: false), because no ingress controller is
+              installed in this assignment. When disabled it renders nothing,
+              so Ingress is not in the dso202 project whitelist.
+=============================================================================
+*/}}
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "tasktracker.fullname" . }}-ingress
+  labels:
+    {{- include "tasktracker.commonLabels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    {{- if .Values.ingress.host }}
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+    {{- else }}
+    - http:
+    {{- end }}
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "tasktracker.backendName" . }}
+                port:
+                  number: {{ .Values.backend.service.port }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "tasktracker.frontendName" . }}
+                port:
+                  number: {{ .Values.frontend.service.port }}
+{{- end }}

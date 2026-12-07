@@ -1,0 +1,24 @@
+# =============================================================================
+# File        : charts/tasktracker/Chart.yaml
+# Assignment  : DSO202 Assignment 4 (chart from Assignment 3, adjusted in Task 1)
+# Descriptor  : Unit III 3.2 - Helm charts
+# Purpose     : Chart metadata. The chart is identical in every environment;
+#               environments differ only in environments/<env>/values.yaml and
+#               in the Argo CD Application's targetRevision.
+# =============================================================================
+apiVersion: v2
+name: tasktracker
+description: Three-tier Task Tracker (NGINX frontend, Express backend, PostgreSQL StatefulSet), delivered by Argo CD.
+type: application
+# Chart version (SemVer). Bumped on every change to a file in this chart.
+version: 1.0.0
+# Baseline application release. Each tier's tag is a value (contract C1);
+# appVersion is descriptive only and is not used as an image tag.
+appVersion: "1.0"
+kubeVersion: ">=1.25.0-0"
+keywords:
+  - dso202
+  - task-tracker
+  - gitops
+maintainers:
+  - name: C-gyeltshen

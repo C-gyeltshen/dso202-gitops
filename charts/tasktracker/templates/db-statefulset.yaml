@@ -1,0 +1,91 @@
+{{/*
+=============================================================================
+File        : charts/tasktracker/templates/db-statefulset.yaml
+Assignment  : DSO202 Assignment 4 (from Assignment 3, adjusted in Task 1)
+Descriptor  : Unit II 2.1 - StatefulSets; Unit IV 4.3.2 - sync waves
+Purpose     : PostgreSQL with stable identity and its own volume. Sync wave 0
+              (contract C5): Argo CD waits for it to be Healthy (readiness
+              probe, C4) before it creates the backend in wave 1.
+=============================================================================
+*/}}
+{{- $secretName := include "tasktracker.secretName" . }}
+{{- $configName := include "tasktracker.configName" . }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "tasktracker.dbName" . }}
+  labels:
+    {{- include "tasktracker.labels" (dict "ctx" . "component" "database") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  serviceName: {{ include "tasktracker.dbServiceName" . }}
+  replicas: 1
+  # RollingUpdate (the default, stated explicitly): Argo CD does not report a
+  # StatefulSet with OnDelete as Healthy.
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      {{- include "tasktracker.selectorLabels" (dict "ctx" . "component" "database") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tasktracker.labels" (dict "ctx" . "component" "database") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "tasktracker.serviceAccountName" . }}
+      containers:
+        - name: db
+          image: {{ include "tasktracker.image" (dict "tier" "database" "image" .Values.database.image) | quote }}
+          imagePullPolicy: {{ .Values.database.image.pullPolicy }}
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ $configName }}
+                  key: POSTGRES_DB
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: POSTGRES_PASSWORD
+            {{- include "tasktracker.extraEnv" .Values.database.env | nindent 12 }}
+          # Contract C4: readiness on every tier.
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          # Contract C7: requests and limits on every container.
+          resources:
+            {{- toYaml .Values.database.resources | nindent 12 }}
+          volumeMounts:
+            - name: db-storage
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: db-storage
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        {{- with .Values.database.persistence.storageClassName }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.database.persistence.size | quote }}
