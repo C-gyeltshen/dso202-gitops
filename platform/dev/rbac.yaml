@@ -1,0 +1,51 @@
+# =============================================================================
+# File        : platform/dev/rbac.yaml
+# Assignment  : DSO202 Assignment 4 (objects carried over from Assignment 2)
+# Descriptor  : Unit II 2.3 - Kubernetes RBAC (Role, RoleBinding)
+# Purpose     : The Assignment 2 read-only identity for dso202-dev: a
+#               ServiceAccount that may view, but never change, the workloads
+#               in this namespace. Kubernetes RBAC governs API access inside
+#               the cluster; it is unrelated to Argo CD RBAC (Task 6, Q4).
+# =============================================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: readonly-sa
+  namespace: dso202-dev
+  labels:
+    dso202/environment: dev
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: readonly-role
+  namespace: dso202-dev
+  labels:
+    dso202/environment: dev
+rules:
+  # Read-only verbs only: no create, update, patch or delete.
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps", "endpoints"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: readonly-binding
+  namespace: dso202-dev
+  labels:
+    dso202/environment: dev
+subjects:
+  - kind: ServiceAccount
+    name: readonly-sa
+    namespace: dso202-dev
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: readonly-role

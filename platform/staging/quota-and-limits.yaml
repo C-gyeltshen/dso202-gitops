@@ -1,0 +1,50 @@
+# =============================================================================
+# File        : platform/staging/quota-and-limits.yaml
+# Assignment  : DSO202 Assignment 4 (objects carried over from Assignment 2)
+# Descriptor  : Unit I 1.5.3 - resource quotas and limit ranges
+# Purpose     : Caps what the dso202-staging namespace may consume, and gives every
+#               container default requests and limits. Owned by platform-staging,
+#               never by the workload chart (chart contract C8).
+# Change from Assignment 2: the LimitRange minimum is lowered from 50m/64Mi to
+#               10m/16Mi. The PostSync smoke-test Job provided in Listing 13
+#               requests 10m CPU and 16Mi memory; with the old minimum the
+#               admission controller would reject the hook Pod and every sync
+#               would fail. The quota totals are unchanged.
+# =============================================================================
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: dso202-quota
+  namespace: dso202-staging
+  labels:
+    dso202/environment: staging
+spec:
+  hard:
+    requests.cpu: "1500m"
+    requests.memory: "1.5Gi"
+    limits.cpu: "3000m"
+    limits.memory: "3Gi"
+    pods: "10"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: dso202-limitrange
+  namespace: dso202-staging
+  labels:
+    dso202/environment: staging
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "250m"
+        memory: "256Mi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "128Mi"
+      max:
+        cpu: "500m"
+        memory: "512Mi"
+      min:
+        cpu: "10m"
+        memory: "16Mi"
